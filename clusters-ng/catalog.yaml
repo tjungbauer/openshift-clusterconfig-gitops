@@ -21,14 +21,17 @@ catalog:
     namespace: default
   cert-manager:
     namespace: cert-manager
+    needs: ["sealed-secrets"]
   clusterconfig-apiserver:
     namespace: default
   etcd-backup:
     namespace: etcd-backup
   generic-clusterconfig:
     namespace: default
+    needs: ["sealed-secrets"]
   idp:
     namespace: default
+    needs: ["sealed-secrets"]
   ingresscontroller:
     namespace: openshift-ingress-operator
   install-cyclonedx:
@@ -41,6 +44,8 @@ catalog:
     namespace: openbao
   openbao-ca-certificate:
     namespace: default
+  sealed-secrets:
+    namespace: sealed-secrets
   setup-acm:
     namespace: open-cluster-management
   setup-acs:
@@ -94,6 +99,7 @@ catalog:
     namespace: trusted-artifact-signer
   trusted-profile-analyzer:
     namespace: trusted-profile-analyzer
+    needs: ["sealed-secrets"]
   update-clusterversion:
     namespace: openshift-config
   cluster-welcome:

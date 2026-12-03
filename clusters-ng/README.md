@@ -66,7 +66,9 @@ The label `group` on all Applications prepares staged rollouts with Progressive 
 
 ## Sealed secrets
 
-A SealedSecret can only be decrypted with the key of the cluster it was sealed for. The chart
+A SealedSecret can only be decrypted with the key of the cluster it was sealed for. The controller
+is the component `sealed-secrets` (namespace and controller name `sealed-secrets`), sync it before
+the components below. The chart
 `helper-sealed-secrets` renders the objects, so components only add it as a dependency. The encrypted
 values are in `<cluster>/values/<component>.yaml` below `helper-sealed-secrets.secrets`, with the name
 of the Secret as key. A cluster without these values renders no SealedSecret.

@@ -33,6 +33,7 @@ components:
   node-configuration: {}
   openbao: {}
   openbao-ca-certificate: {}
+  sealed-secrets: {}
   setup-acm: {}
   setup-acs: {}
   setup-acs-backup: {}

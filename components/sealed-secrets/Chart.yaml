@@ -1,0 +1,20 @@
+apiVersion: v2
+name: sealed-secrets
+description: GitOps wrapper - deploy the Sealed Secrets controller (Bitnami chart via charts.stderr.at)
+home: https://github.com/tjungbauer/openshift-clusterconfig-gitops/tree/main/components/sealed-secrets
+version: 1.0.0
+dependencies:
+  - name: sealed-secrets
+    version: ~1.0.31
+    repository: https://charts.stderr.at/
+maintainers:
+  - name: tjungbauer
+    email: tjungbau@redhat.com
+    url: https://blog.stderr.at/
+sources:
+  - https://github.com/tjungbauer/helm-charts
+  - https://charts.stderr.at/
+  - https://github.com/tjungbauer/openshift-clusterconfig-gitops
+keywords:
+  - secretmanagement
+  - security

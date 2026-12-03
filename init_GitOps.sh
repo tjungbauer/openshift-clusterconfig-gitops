@@ -246,16 +246,26 @@ deploy_app_of_apps() {
     debug_cmd oc project "$GITOPS_NAMESPACE"
     oc project "$GITOPS_NAMESPACE"
 
-    helm_cmd="$HELM_BIN upgrade --install --dependency-update \
-        --values ./base/init_app_of_apps/values.yaml \
-        --set namespace=${GITOPS_NAMESPACE} \
-        app-of-apps ./base/init_app_of_apps"
+    #helm_cmd="$HELM_BIN upgrade --install --dependency-update \
+    #    --values ./base/init_app_of_apps/values.yaml \
+    #    --set namespace=${GITOPS_NAMESPACE} \
+    #    app-of-apps ./base/init_app_of_apps"
+
+    helm_cmd="$HELM_BIN upgrade --install --dependency-update --set namespace=${GITOPS_NAMESPACE} \
+        --values fleet/init_app_of_apps/values.yaml \
+        fleet-app-of-apps fleet/init_app_of_apps"
+
+    #debug_cmd "$helm_cmd"
+    #"$HELM_BIN" upgrade --install --dependency-update \
+    #    --values ./base/init_app_of_apps/values.yaml \
+    #    --set "namespace=${GITOPS_NAMESPACE}" \
+    #    app-of-apps ./base/init_app_of_apps
 
     debug_cmd "$helm_cmd"
     "$HELM_BIN" upgrade --install --dependency-update \
-        --values ./base/init_app_of_apps/values.yaml \
+        --values fleet/init_app_of_apps/values.yaml \
         --set "namespace=${GITOPS_NAMESPACE}" \
-        app-of-apps ./base/init_app_of_apps
+        fleet-app-of-apps fleet/init_app_of_apps
 
     if [[ "$DEBUG" == "true" ]]; then
         debug "Helm releases in namespace $GITOPS_NAMESPACE:"
@@ -327,17 +337,20 @@ deploy() {
         local helm_cmd="$HELM_BIN template \
             --set 'helper-operator.enabled=true' \
             --set 'helper-status-checker.enabled=true' \
-            --set 'gitopsinstances.openshift_gitops.clusterAdmin=disabled' \
+            --set 'gitopsinstances.openshift_gitops.enabled=false' \
             --verify \
             --force-replace \
             -f values-openshift-gitops.yaml \
             ${HELM_REPO_NAME}/openshift-gitops"
 
         debug_cmd "$helm_cmd | oc create -f -"
+        # The ArgoCD instance is NOT rendered here: its CRD only exists once the
+        # operator is installed, oc create would fail on a fresh cluster. The operator
+        # creates the default instance, configure_argocd replaces it later.
         "$HELM_BIN" template \
             --set 'helper-operator.enabled=true' \
             --set 'helper-status-checker.enabled=true' \
-            --set 'gitopsinstances.openshift_gitops.clusterAdmin=disabled' \
+            --set 'gitopsinstances.openshift_gitops.enabled=false' \
             --verify \
             --force-replace \
             -f values-openshift-gitops.yaml \
