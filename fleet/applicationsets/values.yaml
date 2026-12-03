@@ -21,6 +21,8 @@ argocd_projects:
     enabled: true
   - name: bm
     enabled: true
+  - name: in-cluster
+    enabled: true
 
 repourl: &repourl https://github.com/tjungbauer/openshift-clusterconfig-gitops.git
 repobranch: &branch main
