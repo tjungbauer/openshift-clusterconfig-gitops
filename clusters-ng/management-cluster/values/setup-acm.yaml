@@ -4,7 +4,7 @@ override-rhacm-operator-version: &rhacmversion release-5.0
 # local settings
 # This will enable the GitOps integration with ACM
 gitops:
-  enabled: false
+  enabled: true
 
   integration:
     - namespace: openshift-gitops
