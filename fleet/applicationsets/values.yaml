@@ -143,28 +143,28 @@ applicationsets:
             - *catalog
       - *components
 
-  cluster-config-sno:
-    <<: *common
-    generatormatrix:
-      - matrix:
-          generators:
-            - git:
-                repoURL: *repourl
-                revision: *branch
-                files:
-                  - path: clusters-ng/sno/cluster.yaml
-            - *catalog
-      - *components
+  #cluster-config-sno:
+  #  <<: *common
+  #  generatormatrix:
+  #    - matrix:
+  #        generators:
+  #          - git:
+  #              repoURL: *repourl
+  #              revision: *branch
+  #              files:
+  #                - path: clusters-ng/sno/cluster.yaml
+  #          - *catalog
+  #    - *components
 
-  cluster-config-bm:
-    <<: *common
-    generatormatrix:
-      - matrix:
-          generators:
-            - git:
-                repoURL: *repourl
-                revision: *branch
-                files:
-                  - path: clusters-ng/bm/cluster.yaml
-            - *catalog
-      - *components
+  #cluster-config-bm:
+  #  <<: *common
+  #  generatormatrix:
+  #    - matrix:
+  #        generators:
+  #          - git:
+  #              repoURL: *repourl
+  #              revision: *branch
+  #              files:
+  #                - path: clusters-ng/bm/cluster.yaml
+  #          - *catalog
+  #    - *components
