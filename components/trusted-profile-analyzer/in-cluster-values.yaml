@@ -1,7 +1,7 @@
 ---
 # Only for helm lint: the lint job and scripts/lint-local.sh load a file with this name.
 # The chart redhat-trusted-profile-analyzer has a schema that requires these settings, and the
-# real values are in clusters-ng/<cluster>/values/. Argo CD does not read this file.
+# real values are in fleet-inventory/<cluster>/values/. Argo CD does not read this file.
 redhat-trusted-profile-analyzer:
   appDomain: apps.example.com
   storage:

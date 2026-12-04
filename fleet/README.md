@@ -1,11 +1,11 @@
-# fleet: entry point of clusters-ng
+# fleet: entry point of fleet-inventory
 
 An app-of-apps that creates the ApplicationSets, the same way as `base/`:
 
 ```text
 init_app_of_apps            installed once with Helm, creates the Application fleet-applicationsets
   applicationsets           values for helper-argocd, one ApplicationSet per cluster
-    Applications            one per component and cluster, see clusters-ng/
+    Applications            one per component and cluster, see fleet-inventory/
 ```
 
 Nothing syncs automatically, on no level. `helper-argocd` 2.0.48 or newer is required.

@@ -1,6 +1,6 @@
-# clusters-ng: fleet configuration (blueprint)
+# fleet-inventory: fleet configuration (blueprint)
 
-`clusters/` is the old layout: one chart folder per component and cluster. `clusters-ng/` is the
+`clusters/` is the old layout: one chart folder per component and cluster. `fleet-inventory/` is the
 new one: a chart exists once, a cluster only selects components and adds its values. The old
 folders stay unchanged, so both can be compared.
 
@@ -32,9 +32,9 @@ group component file, cluster `global.yaml`, cluster component file.
 
 1. Register the cluster in Argo CD.
 2. Add the AppProject, named like the cluster in Argo CD, to `../fleet/applicationsets/values.yaml`.
-3. Create `clusters-ng/<cluster>/cluster.yaml` with `clusterName:`, `group:` and `components:`.
+3. Create `fleet-inventory/<cluster>/cluster.yaml` with `clusterName:`, `group:` and `components:`.
    Add its ApplicationSet to the same file and sync `fleet-applicationsets`.
-4. Add only the values that differ in `clusters-ng/<cluster>/values/`.
+4. Add only the values that differ in `fleet-inventory/<cluster>/values/`.
 5. Seal the secrets for this cluster, see below.
 
 ## ApplicationSets

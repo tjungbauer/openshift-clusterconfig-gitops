@@ -64,7 +64,7 @@ helper-argocd:
       # Source ... here only the path is defined, the rest is taken from the
       # generic values defined at the top.
       source:
-        path: clusters-ng/waves/acm-policies/acm-preparation
+        path: fleet-inventory/waves/acm-policies/acm-preparation
 
     # WAVE 10: Logging Operator
     cfg-wave-10-policy-clusterhealth:
@@ -78,4 +78,4 @@ helper-argocd:
           - name: ApplyOutOfSyncOnly
             value: true
       source:
-        path: clusters-ng/waves/acm-policies/clusterhealth
+        path: fleet-inventory/waves/acm-policies/clusterhealth

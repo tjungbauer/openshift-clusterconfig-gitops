@@ -8,7 +8,7 @@ helper-argocd:
       server: https://kubernetes.default.svc
       namespace: {}
       project: default
-      description: "Creates one ApplicationSet per cluster of clusters-ng"
+      description: "Creates one ApplicationSet per cluster of fleet-inventory"
       labels:
         category: fleet
       syncPolicy:

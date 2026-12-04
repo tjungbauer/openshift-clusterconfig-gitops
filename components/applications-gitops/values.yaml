@@ -1,2 +1,2 @@
 ---
-# No defaults: the values of this component are in clusters-ng/<cluster>/values/applications-gitops.yaml
+# No defaults: the values of this component are in fleet-inventory/<cluster>/values/applications-gitops.yaml
