@@ -1,8 +1,9 @@
 ---
 # Starting point of the fleet, the same idea as base/init_app_of_apps.
-# Installed once with Helm. It creates one Application: fleet-applicationsets.
+# Installed once with Helm or the init_GitOps.sh script. It creates one Application: fleet-applicationsets.
 helper-argocd:
   applications:
+    # Create one ApplicationSet per cluster of fleet-inventory
     fleet-applicationsets:
       enabled: true
       server: https://kubernetes.default.svc

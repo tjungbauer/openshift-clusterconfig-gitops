@@ -1,21 +1,24 @@
 ---
 # ApplicationSets of the fleet: one per cluster, rendered by helper-argocd.
-# Anchors keep what all clusters share in one place, an entry only sets its cluster.yaml.
 #
-#   fleet-inventory/catalog.yaml                  all components and their namespace
-#   fleet-inventory/<cluster>/cluster.yaml        which components this cluster gets
-#   components/<component>/                       the Helm chart of a component
-#   fleet-inventory/groups/<group>/...            values for a group of clusters
-#   fleet-inventory/<cluster>/values/...          values for one cluster
+# The repository layout is:
 #
-# One component on one cluster = one Application. Everything a component needs
-# (operator, status checker, configuration) is inside one chart, so sync waves
-# keep the order. One ApplicationSet per cluster limits errors to that cluster and allows
+#   fleet-inventory/catalog.yaml                  all available components and their configured namespace, some namespaces may just be "default"
+#   fleet-inventory/<cluster>/cluster.yaml        which components this <cluster> gets
+#   components/<component>/                       the Helm chart of the <component>
+#   fleet-inventory/groups/<group>/...            values for a <group> of clusters i.e. "demo" or "production"
+#   fleet-inventory/<cluster>/values/...          specific values for one <cluster>
+#
+# One component on one cluster == one Application.
+# Everything a component needs
+#   operator, status checker, configuration is inside one chart, so sync waves
+#   keep the order.
+#
+# One ApplicationSet per cluster limits errors to that cluster and allows
 # changing clusters one by one, for example when moving them to Argo CD Agent.
 
 # One AppProject per cluster, named like clusterName in its cluster.yaml. They are created
-# before the ApplicationSets (syncwave 1 and 5). in-cluster is missing here on purpose: it
-# already comes from base/argocd-resources-manager and must not have two owners.
+# before the ApplicationSets (syncwave 1 and 5).
 argocd_projects:
   - name: sno
     enabled: true
@@ -38,11 +41,12 @@ common: &common
   preserveResourcesOnDeletion: true
   # "cfg-" avoids a name collision with other ApplicationSets.
   applicationName: 'cfg-{{ .path.basename }}-{{ .app }}'  # cfg-management-cluster-setup-acs
-  # One AppProject per cluster, named like the cluster in Argo CD. It must allow this
+  # One AppProject per cluster, named like the cluster in Argo CD (see above). It must allow this
   # repository, the destination and the Helm repositories used by the component charts.
   argocd_project: '{{ .clusterName }}'
   # Take the destination namespace from the parameter .namespace, see STEP 3.
   use_configured_namespace: true
+  # Let's use labels for filtering
   templateLabels:
     cluster: '{{ .clusterName }}'
     group: '{{ .group }}'
@@ -52,7 +56,8 @@ common: &common
     # it, every commit refreshes all Applications of this repository.
     argocd.argoproj.io/manifest-generate-paths: '/components/{{ .app }};/fleet-inventory/groups/{{ .group }};/fleet-inventory/{{ .path.basename }}'
   # No syncPolicy on purpose: every Application must be synced manually. Do not enable
-  # autosync_enabled. No CreateNamespace either, the charts create their namespaces.
+  # autosync_enabled unless you want automatic synchronization.
+  # No CreateNamespace either, the charts create their namespaces.
   multiple_sources:
     # Source 1: the component chart. Its values.yaml is the default for all clusters.
     - repoUrl: *repourl
@@ -61,7 +66,7 @@ common: &common
       helm:
         releaseName: '{{ .app | trunc 53 | trimSuffix "-" }}'  # Helm allows 53 characters
         # Each layer is optional. Downside: a misnamed file is NOT an error, its
-        # values are just not applied. Check this in CI.
+        # values are just not applied.
         ignoreMissingValueFiles: true
         # Merged in this order, the last file wins:
         default_values_file: '$values/fleet-inventory/groups/{{ .group }}/global.yaml'
@@ -82,7 +87,7 @@ catalog_generator: &catalog
   git:
     repoURL: *repourl
     revision: *branch
-    pathParamPrefix: catalogFile
+    pathParamPrefix: catalogFile # required for Git generators, otherwise both would write the parameter "path"
     files:
       - path: fleet-inventory/catalog.yaml
 
@@ -125,6 +130,7 @@ components_generator: &components
       {{- end }}
       {{- end }}
 
+# Glue it together:
 # One entry per cluster. Outer matrix: every result of the inner matrix is expanded by the
 # list. Argo CD allows exactly this one level of nesting, do not add another one.
 # Inner matrix: STEP 1 reads the cluster.yaml (clusterName, group, components and the
@@ -143,6 +149,8 @@ applicationsets:
             - *catalog
       - *components
 
+# Additional clusters:
+# All they need is and entry in argocd_projects and these few lines below.
   #cluster-config-sno:
   #  <<: *common
   #  generatormatrix:
