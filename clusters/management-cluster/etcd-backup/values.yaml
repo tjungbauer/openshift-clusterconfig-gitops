@@ -1,11 +1,11 @@
 name: &bu_name etcd-backup
 backup_storage_size: &backup_storage_size "100Gi"
 
+# Nested under etcd-backup: — required for the enable-etcd-backup umbrella chart.
 etcd-backup:
   enabled: true
   clusterrolebinding_name: *bu_name
 
-  # Variables for the Namespace where ETCD backup shall be executed.
   namespace:
     create: true
     name: *bu_name
@@ -14,16 +14,35 @@ etcd-backup:
 
   serviceAccount: *bu_name
 
-  # Settings for the CronJob
   cronjob:
     name: *bu_name
     schedule: "0 */4 * * *"
     retention: 30
     mountpath: /etcd-backup
+    # Optional overrides (chart defaults apply if omitted):
+    # clusterName: ""   # empty → Infrastructure.status.infrastructureName
+    # activeDeadlineSeconds: 3600
+    # image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
 
-  # Settings for the PVC
   pvc:
     name: *bu_name
+    accessMode: "ReadWriteOnce"
     size: *backup_storage_size
     storageClass: "gp3-csi"
-    volumeName: *bu_name
+    setVolumeName: false
+
+  # Optional static NFS PV (disabled for CSI-provisioned storage):
+  # pv:
+  #   enabled: true
+  #   name: *bu_name
+  #   size: *backup_storage_size
+  #   accessMode: "ReadWriteOnce"
+  #   storageClass: ""
+  #   server: nfs.example.invalid
+  #   path: /exports/etcd-backup
+  #   reclaimPolicy: Retain
+
+  # Optional encryption-config key-pruner (off by default):
+  cronjobKeyPruner:
+    enabled: false
+    # image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
