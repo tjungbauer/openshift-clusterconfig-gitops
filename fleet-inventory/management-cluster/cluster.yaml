@@ -19,6 +19,8 @@ group: management
 # group: prod  # production clusters, reads ../groups/prod/
 
 components:
+  # OpenShift GitOps operator and this Argo CD. Sync after init_GitOps.sh so Git owns it.
+  openshift-gitops: {}
   applications-gitops: {}
   branding: {}
   branding-bottom: {}

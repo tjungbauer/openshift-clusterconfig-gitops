@@ -13,6 +13,9 @@
 #   needs:      other components that must be healthy first. Documentation only,
 #               Argo CD does not evaluate it. Sync these first.
 catalog:
+  # Operator and Argo CD instance that run this fleet. Bootstrapped by init_GitOps.sh.
+  openshift-gitops:
+    namespace: openshift-gitops
   applications-gitops:
     namespace: application-gitops
   branding:

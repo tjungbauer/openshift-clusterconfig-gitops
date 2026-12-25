@@ -1,0 +1,3 @@
+---
+# No defaults: the values of this component are in
+# fleet-inventory/<cluster>/values/openshift-gitops.yaml

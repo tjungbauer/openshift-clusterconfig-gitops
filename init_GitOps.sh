@@ -17,6 +17,9 @@ readonly HELM_CHARTS="https://charts.stderr.at/"
 readonly HELM_REPO_NAME="tjungbauer"
 readonly GITOPS_NAMESPACE="openshift-gitops"
 readonly GITOPS_OPERATOR_NAMESPACE="openshift-gitops-operator"
+# Same chart and values the fleet Application reconciles after this bootstrap.
+readonly GITOPS_CHART="components/openshift-gitops"
+readonly GITOPS_VALUES="fleet-inventory/management-cluster/values/openshift-gitops.yaml"
 
 # Find helm binary
 HELM_BIN=$(command -v helm) || { echo "helm not found in PATH"; exit 1; }
@@ -193,28 +196,20 @@ wait_for_argocd_pods() {
 #######################################
 configure_argocd() {
     local helm_cmd
-    local patch_url="https://raw.githubusercontent.com/tjungbauer/helm-charts/main/charts/openshift-gitops/PATCH_openshift-gitops-crb.yaml"
 
     info "Configuring ArgoCD CRD"
 
-    helm_cmd="$HELM_BIN template \
-        --set 'gitopsinstances.openshift_gitops.enabled=true' \
-        --set 'gitopsinstances.openshift_gitops.clusterAdmin=enabled' \
-        --verify \
-        -f values-openshift-gitops.yaml \
-        ${HELM_REPO_NAME}/openshift-gitops"
+    # Apply, not replace: the ClusterRoleBindings do not exist yet, and replace
+    # stops on the first missing object. The values file is the desired state
+    # the fleet Application will reconcile afterwards.
+    helm_cmd="$HELM_BIN template openshift-gitops \
+        -f ${GITOPS_VALUES} \
+        ${GITOPS_CHART}"
 
-    debug_cmd "$helm_cmd | oc replace -f -"
-    "$HELM_BIN" template \
-        --set 'gitopsinstances.openshift_gitops.enabled=true' \
-        --set 'gitopsinstances.openshift_gitops.clusterAdmin=enabled' \
-        --verify \
-        -f values-openshift-gitops.yaml \
-        "${HELM_REPO_NAME}/openshift-gitops" | oc replace -f -
-
-    debug "Applying ClusterRoleBinding patch from: $patch_url"
-    debug_cmd oc apply -f "$patch_url"
-    oc apply -f "$patch_url"
+    debug_cmd "$helm_cmd | oc apply -f -"
+    "$HELM_BIN" template openshift-gitops \
+        -f "${GITOPS_VALUES}" \
+        "${GITOPS_CHART}" | oc apply -f -
 
     info "Restarting ArgoCD pods"
     debug "Deleting all pods in namespace: $GITOPS_NAMESPACE"
@@ -309,8 +304,21 @@ print_config() {
         printf "  HELM_REPO_NAME:           %s\n" "$HELM_REPO_NAME"
         printf "  GITOPS_NAMESPACE:         %s\n" "$GITOPS_NAMESPACE"
         printf "  GITOPS_OPERATOR_NAMESPACE:%s\n" "$GITOPS_OPERATOR_NAMESPACE"
+        printf "  GITOPS_CHART:             %s\n" "$GITOPS_CHART"
+        printf "  GITOPS_VALUES:            %s\n" "$GITOPS_VALUES"
         printf "\n"
     fi
+}
+
+#######################################
+# Download chart dependencies for the local OpenShift GitOps chart.
+# charts/ is not stored in Git. Argo CD builds the same dependencies when it renders the Application.
+#######################################
+prepare_gitops_chart() {
+    add_helm_repo
+    info "Building OpenShift GitOps chart dependencies"
+    debug_cmd "$HELM_BIN" dependency update "$GITOPS_CHART"
+    "$HELM_BIN" dependency update "$GITOPS_CHART"
 }
 
 #######################################
@@ -318,6 +326,7 @@ print_config() {
 #######################################
 deploy() {
     info "Checking if GitOps Operator is already deployed"
+    prepare_gitops_chart
 
     if check_op_status; then
         printf "Operator is already installed. Verifying pods are running...\n"
@@ -329,32 +338,28 @@ deploy() {
         info "Deploying OpenShift GitOps Operator"
         debug "Operator subscription not found, proceeding with fresh installation"
 
-        add_helm_repo
-
         # Create namespace (ignore if exists)
         # oc adm new-project "$GITOPS_OPERATOR_NAMESPACE" >/dev/null 2>&1 || true
 
-        local helm_cmd="$HELM_BIN template \
-            --set 'helper-operator.enabled=true' \
-            --set 'helper-status-checker.enabled=true' \
-            --set 'gitopsinstances.openshift_gitops.enabled=false' \
-            --verify \
+        local helm_cmd="$HELM_BIN template openshift-gitops \
+            --set 'openshift-gitops.gitopsinstances.openshift_gitops.enabled=false' \
+            --set 'openshift-gitops.helper-status-checker.enabled=true' \
             --force-replace \
-            -f values-openshift-gitops.yaml \
-            ${HELM_REPO_NAME}/openshift-gitops"
+            -f ${GITOPS_VALUES} \
+            ${GITOPS_CHART}"
 
         debug_cmd "$helm_cmd | oc create -f -"
         # The ArgoCD instance is NOT rendered here: its CRD only exists once the
         # operator is installed, oc create would fail on a fresh cluster. The operator
-        # creates the default instance, configure_argocd replaces it later.
-        "$HELM_BIN" template \
-            --set 'helper-operator.enabled=true' \
-            --set 'helper-status-checker.enabled=true' \
-            --set 'gitopsinstances.openshift_gitops.enabled=false' \
-            --verify \
+        # creates the default instance, configure_argocd applies the chart later.
+        # The status checker is only enabled for this first install. Its Job name
+        # changes on every render, so the fleet Application leaves it disabled.
+        "$HELM_BIN" template openshift-gitops \
+            --set 'openshift-gitops.gitopsinstances.openshift_gitops.enabled=false' \
+            --set 'openshift-gitops.helper-status-checker.enabled=true' \
             --force-replace \
-            -f values-openshift-gitops.yaml \
-            "${HELM_REPO_NAME}/openshift-gitops" | oc create -f -
+            -f "${GITOPS_VALUES}" \
+            "${GITOPS_CHART}" | oc create -f -
 
         wait_with_progress "$TIMER" "Waiting for operator installation"
 

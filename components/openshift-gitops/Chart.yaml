@@ -1,0 +1,23 @@
+apiVersion: v2
+name: openshift-gitops
+description: OpenShift GitOps operator and the Argo CD instance that manages this cluster. Bootstrapped by init_GitOps.sh, then reconciled by Argo CD.
+home: https://github.com/tjungbauer/openshift-clusterconfig-gitops/tree/main/components/openshift-gitops
+version: 1.0.0
+dependencies:
+  - name: tpl
+    version: ~1.0.31
+    repository: https://charts.stderr.at/
+  - name: openshift-gitops
+    version: ~1.1.20
+    repository: https://charts.stderr.at/
+maintainers:
+  - name: tjungbauer
+    email: tjungbau@redhat.com
+    url: https://blog.stderr.at/
+sources:
+  - https://github.com/tjungbauer/helm-charts
+  - https://charts.stderr.at/
+  - https://github.com/tjungbauer/openshift-clusterconfig-gitops
+keywords:
+  - gitops
+  - openshift

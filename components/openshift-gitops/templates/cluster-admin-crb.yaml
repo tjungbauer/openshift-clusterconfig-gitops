@@ -1,0 +1,27 @@
+{{/*
+Cluster-admin for the controller ServiceAccount of the default instance.
+init_GitOps.sh applies the same object (charts/openshift-gitops/PATCH_openshift-gitops-crb.yaml).
+The chart binding openshift-gitops-crb is rendered as well when clusterAdmin is enabled.
+*/}}
+{{- $root := index .Values "openshift-gitops" | default dict }}
+{{- $instance := index ($root.gitopsinstances | default dict) "openshift_gitops" | default dict }}
+{{- if and (eq (include "tpl.isEnabled" $instance.enabled) "true") (eq ($instance.clusterAdmin | toString) "enabled") }}
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: cluster-admin-0
+  labels:
+    {{- include "tpl.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $instance.syncwave | default 10 | quote }}
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+subjects:
+  - kind: ServiceAccount
+    name: {{ $instance.argo_serviceaccount | default "openshift-gitops-argocd-application-controller" }}
+    namespace: {{ $instance.namespace | default "openshift-gitops" | quote }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+{{- end }}

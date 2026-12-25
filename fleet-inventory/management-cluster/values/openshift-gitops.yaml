@@ -1,0 +1,99 @@
+---
+# OpenShift GitOps operator and the Argo CD instance in namespace openshift-gitops.
+#
+# init_GitOps.sh renders this file for the first install (the Argo CD CRD does not
+# exist until the operator is running). After that, Application
+# cfg-management-cluster-openshift-gitops reconciles the same objects.
+# Change the operator channel, RBAC, or Argo CD settings here and sync that Application.
+#
+# This is the cluster-configuration instance. The second instance, for application
+# teams, is the component applications-gitops.
+
+openshift-gitops:
+  # Operator Subscription, OperatorGroup, and namespace openshift-gitops-operator.
+  # helper-operator.enabled is not a render switch in the current chart: the
+  # operator entry below is. It is set true so a future condition keeps the operator on.
+  helper-operator:
+    enabled: true
+    operators:
+      openshift-gitops-operator:
+        enabled: true
+        syncwave: '0'
+        namespace:
+          name: openshift-gitops-operator
+          create: true
+        subscription:
+          channel: latest
+          approval: Automatic
+          operatorName: openshift-gitops-operator
+          source: redhat-operators
+          sourceNamespace: openshift-marketplace
+        operatorgroup:
+          create: true
+          notownnamespace: true
+
+  # One-shot Job. Its name changes on every render, so Argo CD would never be
+  # in sync. init_GitOps.sh turns it on only for the first install.
+  helper-status-checker:
+    enabled: false
+    checks:
+      - operatorName: openshift-gitops-operator
+        namespace:
+          name: openshift-gitops-operator
+        syncwave: 3
+        serviceAccount:
+          name: "status-checker-gitops"
+
+  gitopsinstances:
+    openshift_gitops:
+      enabled: true
+      namespace: openshift-gitops
+      # Renders ClusterRoleBinding openshift-gitops-crb. The component also
+      # renders cluster-admin-0, the object init_GitOps.sh applies today.
+      # Both bind the controller ServiceAccount the operator creates.
+      clusterAdmin: enabled
+      argo_serviceaccount: openshift-gitops-argocd-application-controller
+      global_project:
+        enabled: false
+      syncwave: 10
+      server:
+        route:
+          enabled: true
+      generic_config:
+        disableAdmin: true
+        resourceTrackingMethod: annotation
+        kustomizeBuildOptions: "--enable-helm"
+      appset: {}
+      repo: {}
+      controller: {}
+      sso:
+        enabled: true
+        dex:
+          openShiftOAuth: true
+      ha: {}
+      redis: {}
+      rbac:
+        defaultRole: 'role:none'
+        policy: |-
+            # Access Control
+            g, system:cluster-admins, role:admin
+            g, cluster-admin, role:admin
+            p, role:none, applications, get, */*, deny
+            p, role:none, certificates, get, *, deny
+            p, role:none, clusters, get, *, deny
+            p, role:none, repositories, get, *, deny
+            p, role:none, projects, get, *, deny
+            p, role:none, accounts, get, *, deny
+            p, role:none, gpgkeys, get, *, deny
+        scopes: '[groups]'
+      resourceExclusions: |-
+        # resources to be excluded
+        - apiGroups:
+          - tekton.dev
+          clusters:
+          - '*'
+          kinds:
+          - TaskRun
+          - PipelineRun
+      # ClusterLogging, Application, LokiStack, Subscription, Central, InstallPlan
+      default_resourceHealthChecks: true
